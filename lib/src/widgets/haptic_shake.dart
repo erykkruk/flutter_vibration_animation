@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../haptic_feedback.dart';
 import 'widget_haptics.dart';
