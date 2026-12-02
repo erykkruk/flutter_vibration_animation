@@ -849,6 +849,19 @@ class _RawApiSectionState extends State<_RawApiSection> {
           ],
         ),
         _ChipRow(
+          label: 'Impact intensity (medium)',
+          children: [
+            for (final intensity in const [0.2, 0.5, 1.0])
+              ActionChip(
+                label: Text('$intensity'),
+                onPressed: () => Haptics.impact(
+                  HapticImpactStyle.medium,
+                  intensity: intensity,
+                ),
+              ),
+          ],
+        ),
+        _ChipRow(
           label: 'Notification',
           children: [
             for (final s in HapticNotificationStyle.values)
@@ -881,6 +894,46 @@ class _RawApiSectionState extends State<_RawApiSection> {
               onPressed: () => HapticComposition.builder()
                   .add(HapticPrimitive.slowRise, scale: 0.6)
                   .add(HapticPrimitive.click)
+                  .play(),
+            ),
+          ],
+        ),
+        _ChipRow(
+          label: 'Envelopes (Android 16 / Core Haptics curves)',
+          children: [
+            ActionChip(
+              label: const Text('swell'),
+              onPressed: () => HapticEnvelope.builder()
+                  .rampTo(
+                    intensity: 1.0,
+                    sharpness: 0.3,
+                    duration: const Duration(milliseconds: 500),
+                  )
+                  .rampTo(
+                    intensity: 0.0,
+                    sharpness: 0.3,
+                    duration: const Duration(milliseconds: 300),
+                  )
+                  .play(),
+            ),
+            ActionChip(
+              label: const Text('charge & release'),
+              onPressed: () => HapticEnvelope.builder()
+                  .rampTo(
+                    intensity: 0.6,
+                    sharpness: 0.9,
+                    duration: const Duration(milliseconds: 600),
+                  )
+                  .rampTo(
+                    intensity: 1.0,
+                    sharpness: 1.0,
+                    duration: const Duration(milliseconds: 40),
+                  )
+                  .rampTo(
+                    intensity: 0.0,
+                    sharpness: 0.1,
+                    duration: const Duration(milliseconds: 120),
+                  )
                   .play(),
             ),
           ],

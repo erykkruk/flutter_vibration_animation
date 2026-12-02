@@ -25,7 +25,10 @@ apply plugin: 'kotlin-android'
 
 android {
     namespace 'dev.erykkruk.haptic_kit'
-    compileSdk 34
+    // 36 for the Android 16 envelope APIs; every call to them is guarded by
+    // an SDK_INT check, so minSdk and runtime behaviour on older devices stay
+    // the same.
+    compileSdk 36
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

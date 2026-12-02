@@ -10,6 +10,9 @@
 ///   (Core Haptics on iOS, waveform on Android).
 /// * [HapticComposition] - Android 11+ composition primitives
 ///   ([HapticPrimitive]), approximated on other devices.
+/// * [HapticEnvelope] - one continuous vibration gliding between intensity
+///   and sharpness control points (Android 16 envelopes, Core Haptics
+///   parameter curves), approximated on other devices.
 /// * [VibrationPatterns] — ready-made patterns (heartbeat, alarm, …).
 /// * [HapticCapabilities] — runtime capability detection.
 ///
@@ -30,6 +33,7 @@ library;
 export 'src/exceptions.dart';
 export 'src/haptic_capabilities.dart';
 export 'src/haptic_composition.dart';
+export 'src/haptic_envelope.dart';
 export 'src/haptic_feedback.dart';
 export 'src/haptic_pattern.dart';
 export 'src/haptic_settings.dart';

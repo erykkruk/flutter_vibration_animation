@@ -156,6 +156,60 @@ internal final class CoreHapticsHandler {
         }
     }
 
+    // MARK: - Envelope
+
+    /// Plays a Dart `HapticEnvelope` as one continuous event at full strength,
+    /// shaped by intensity and sharpness parameter curves. The intensity
+    /// control scales the event's intensity and the sharpness control is added
+    /// to its sharpness, so a base of 1.0 and 0.0 makes the curve values the
+    /// absolute ones. Without Core Haptics, `fallbackEvents` go through the
+    /// pattern fallback like any other pattern.
+    func playEnvelope(
+        initialSharpness: Double,
+        controlPoints: [[String: Any]],
+        fallbackEvents: [[String: Any]],
+        fallback: HapticFeedbackHandler
+    ) throws {
+        guard supportsHaptics else {
+            try playPattern(events: fallbackEvents, fallback: fallback)
+            return
+        }
+        guard let layout = EnvelopeCurveLayout(
+            initialSharpness: initialSharpness,
+            controlPoints: controlPoints
+        ) else { return }
+        if #available(iOS 13.0, *) {
+            let event = CHHapticEvent(
+                eventType: .hapticContinuous,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.0),
+                ],
+                relativeTime: 0,
+                duration: layout.duration
+            )
+            let curves = Self.parameterCurves(layout.intensity, .hapticIntensityControl)
+                + Self.parameterCurves(layout.sharpness, .hapticSharpnessControl)
+            playEvents([event], parameterCurves: curves)
+        }
+    }
+
+    @available(iOS 13.0, *)
+    private static func parameterCurves(
+        _ curves: [EnvelopeCurveLayout.Curve],
+        _ parameterID: CHHapticDynamicParameter.ID
+    ) -> [CHHapticParameterCurve] {
+        return curves.map { curve in
+            CHHapticParameterCurve(
+                parameterID: parameterID,
+                controlPoints: curve.points.map {
+                    CHHapticParameterCurve.ControlPoint(relativeTime: $0.time, value: Float($0.value))
+                },
+                relativeTime: curve.relativeTime
+            )
+        }
+    }
+
     // MARK: - Cancel
 
     func cancel() {
@@ -177,16 +231,24 @@ internal final class CoreHapticsHandler {
             // Composition primitives are an Android API; iOS approximates
             // them with Core Haptics events instead.
             "supportedPrimitives": [String](),
+            // Envelopes are rendered natively with parameter curves.
+            "supportsEnvelopeEffects": supportsHaptics,
         ]
     }
 
     // MARK: - Private
 
     @available(iOS 13.0, *)
-    private func playEvents(_ events: [CHHapticEvent], loop: Bool = false) {
+    private func playEvents(
+        _ events: [CHHapticEvent],
+        loop: Bool = false,
+        parameterCurves: [CHHapticParameterCurve] = []
+    ) {
         guard !events.isEmpty else { return }
         do {
-            let pattern = try CHHapticPattern(events: events, parameters: [])
+            let pattern = parameterCurves.isEmpty
+                ? try CHHapticPattern(events: events, parameters: [])
+                : try CHHapticPattern(events: events, parameterCurves: parameterCurves)
             let engine = try ensureEngine()
             let advanced = try engine.makeAdvancedPlayer(with: pattern)
             advanced.loopEnabled = loop

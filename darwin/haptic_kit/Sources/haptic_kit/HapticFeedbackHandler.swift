@@ -19,35 +19,37 @@ internal final class HapticFeedbackHandler {
     @available(iOS 13.0, *)
     private lazy var rigidGenerator = UIImpactFeedbackGenerator(style: .rigid)
 
-    func impact(style: String) {
+    /// `intensity` (0...1) is only passed when the Dart caller asked for a
+    /// scaled tap; without it the generator plays its default strength.
+    func impact(style: String, intensity: Double? = nil) {
+        let generator: UIImpactFeedbackGenerator
         switch style {
         case "light":
-            lightGenerator.prepare()
-            lightGenerator.impactOccurred()
+            generator = lightGenerator
         case "medium":
-            mediumGenerator.prepare()
-            mediumGenerator.impactOccurred()
+            generator = mediumGenerator
         case "heavy":
-            heavyGenerator.prepare()
-            heavyGenerator.impactOccurred()
+            generator = heavyGenerator
         case "soft":
             if #available(iOS 13.0, *) {
-                softGenerator.prepare()
-                softGenerator.impactOccurred()
+                generator = softGenerator
             } else {
-                lightGenerator.prepare()
-                lightGenerator.impactOccurred()
+                generator = lightGenerator
             }
         case "rigid":
             if #available(iOS 13.0, *) {
-                rigidGenerator.prepare()
-                rigidGenerator.impactOccurred()
+                generator = rigidGenerator
             } else {
-                heavyGenerator.prepare()
-                heavyGenerator.impactOccurred()
+                generator = heavyGenerator
             }
         default:
-            break
+            return
+        }
+        generator.prepare()
+        if let intensity = intensity, #available(iOS 13.0, *) {
+            generator.impactOccurred(intensity: CGFloat(min(max(intensity, 0), 1)))
+        } else {
+            generator.impactOccurred()
         }
     }
 

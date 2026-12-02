@@ -1,3 +1,32 @@
+## 2.4.0
+
+Fully backward compatible: every change is additive. No existing signature,
+return type or class member changed, and no existing call path throws
+anything new or behaves differently.
+
+### Added
+- `HapticEnvelope`: one continuous vibration that glides between intensity
+  and sharpness control points (`rampTo`), with an `initialSharpness`. On
+  Android 16+ (API 36) it plays as a native `BasicEnvelopeBuilder` envelope
+  effect when `Vibrator.areEnvelopeEffectsSupported()` is true, fitted to
+  the limits from `Vibrator.getEnvelopeEffectInfo()`. On iOS it is a single
+  continuous Core Haptics event shaped by intensity and sharpness parameter
+  curves. Everywhere else it is approximated as a waveform of 20 ms steps,
+  so `play()` works on every device.
+- `HapticEnvelope.isNativelySupported()`: whether this device renders
+  envelopes natively. A query, so it works while `HapticSettings.enabled`
+  is false.
+- `Haptics.impact(style, intensity: ...)`: optional `intensity` (0.0 to 1.0)
+  to play an impact weaker or stronger. iOS uses
+  `impactOccurred(intensity:)`; Android 11+ plays a scaled composition
+  primitive when the vibrator supports it and the unscaled tap otherwise.
+  Leaving it out keeps the previous behaviour and channel arguments.
+
+### Changed
+- Android `compileSdk` is now 36, needed to reference the Android 16
+  envelope APIs. Every call to them is guarded by an `SDK_INT` check;
+  `minSdk` stays 21 and older devices behave exactly as before.
+
 ## 2.3.2
 
 - No analyzer warnings on Flutter 3.50, which deprecates `package:flutter/material.dart`. Files that use no Material widgets now import `package:flutter/widgets.dart`. Files that use Material widgets keep the old import with an ignore comment, because its replacement `material_ui` requires Flutter 3.47 or newer. No API or behaviour changes, and the minimum SDK stays the same.

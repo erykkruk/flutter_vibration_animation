@@ -1,3 +1,4 @@
+import 'exceptions.dart';
 import 'method_channel.dart';
 import 'semantic_haptic.dart';
 
@@ -60,12 +61,40 @@ class Haptics {
   /// On iOS the generator is automatically prepared — repeated calls within
   /// a short window are cheap. On Android API 29+ the matching predefined
   /// effect is used; on older devices a short `oneShot` fallback runs.
+  ///
+  /// Pass [intensity] (`0.0` to `1.0`) to play the same tap weaker or
+  /// stronger, for example to scale a tap with how hard a card was flung,
+  /// like SwiftUI's `.impact(weight:intensity:)`:
+  ///
+  /// ```dart
+  /// await Haptics.impact(HapticImpactStyle.medium, intensity: 0.4);
+  /// ```
+  ///
+  /// * iOS - `impactOccurred(intensity:)`.
+  /// * Android 11+ - the matching composition primitive (`PRIMITIVE_TICK`
+  ///   for light and soft, `PRIMITIVE_CLICK` otherwise) at that scale, when
+  ///   the vibrator supports it. Elsewhere the unscaled tap plays, exactly
+  ///   as without [intensity].
+  ///
+  /// Leaving [intensity] out keeps the original, unscaled behaviour.
+  ///
+  /// Throws [InvalidVibrationArgumentException] when [intensity] is outside
+  /// `[0, 1]`.
   static Future<void> impact(
-    HapticImpactStyle style,
-  ) =>
-      HapticKitChannel.invoke<void>('haptic.impact', {
-        'style': style.name,
-      });
+    HapticImpactStyle style, {
+    double? intensity,
+  }) {
+    if (intensity != null &&
+        (intensity.isNaN || intensity < 0.0 || intensity > 1.0)) {
+      throw const InvalidVibrationArgumentException(
+        'intensity must be in [0, 1]',
+      );
+    }
+    return HapticKitChannel.invoke<void>('haptic.impact', {
+      'style': style.name,
+      if (intensity != null) 'intensity': intensity,
+    });
+  }
 
   /// Trigger a notification haptic — success / warning / error.
   static Future<void> notification(

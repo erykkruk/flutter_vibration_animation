@@ -19,7 +19,8 @@ public class HapticKitPlugin: NSObject, FlutterPlugin {
             switch call.method {
             case "haptic.impact":
                 let style = try requireString(call, "style")
-                hapticHandler.impact(style: style)
+                let intensity = ((call.arguments as? [String: Any])?["intensity"] as? NSNumber)?.doubleValue
+                hapticHandler.impact(style: style, intensity: intensity)
                 result(nil)
 
             case "haptic.notification":
@@ -90,6 +91,22 @@ public class HapticKitPlugin: NSObject, FlutterPlugin {
                     throw PluginError.invalidArgument("fallbackEvents missing")
                 }
                 try coreHaptics.playPattern(events: events, fallback: hapticHandler)
+                result(nil)
+
+            case "envelope.play":
+                guard let args = call.arguments as? [String: Any],
+                      let points = args["controlPoints"] as? [[String: Any]]
+                else {
+                    throw PluginError.invalidArgument("controlPoints missing")
+                }
+                let fallbackEvents = args["fallbackEvents"] as? [[String: Any]] ?? []
+                let initialSharpness = (args["initialSharpness"] as? NSNumber)?.doubleValue ?? 0
+                try coreHaptics.playEnvelope(
+                    initialSharpness: initialSharpness,
+                    controlPoints: points,
+                    fallbackEvents: fallbackEvents,
+                    fallback: hapticHandler
+                )
                 result(nil)
 
             case "capabilities.query":

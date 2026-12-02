@@ -11,7 +11,7 @@ Flutter plugin z pełną implementacją wibracji i haptic feedback dla Android i
 | Framework | Flutter | >= 3.10.0 |
 | Language | Dart | >= 3.0.0 |
 | Android | Kotlin | 1.9.0 |
-| Android API | minSdk 21, compileSdk 34 | — |
+| Android API | minSdk 21, compileSdk 36 (2.4.0, for envelope APIs) | — |
 | iOS | Swift | 5.0 |
 | iOS deployment | iOS 12.0 | — |
 | Linting | flutter_lints | ^6.0.0 |
@@ -85,7 +85,7 @@ haptic_kit/
 
 | Method | Args | Purpose |
 |--------|------|---------|
-| `haptic.impact` | `style` | UIImpact / Android predefined |
+| `haptic.impact` | `style`, `intensity?` | UIImpact (`impactOccurred(intensity:)`) / Android predefined, scaled primitive on API 30+ when `intensity` is sent |
 | `haptic.notification` | `style` | UINotification / Android waveform |
 | `haptic.selection` | — | UISelection / Android tick |
 | `haptic.semantic` | `type` | `View.performHapticFeedback` (API-tiered constants) / closest UIFeedbackGenerator |
@@ -96,7 +96,8 @@ haptic_kit/
 | `vibration.cancel` | — | Stop any running vibration |
 | `pattern.play` | `events` | Core Haptics events with intensity + sharpness |
 | `composition.play` | `primitives`, `fallbackEvents` | Android 11+ Composition, else `fallbackEvents` via pattern path (always on iOS) |
-| `capabilities.query` | — | Returns capabilities map |
+| `envelope.play` | `initialSharpness`, `controlPoints`, `fallbackEvents` | Android 16 `BasicEnvelopeBuilder` when `areEnvelopeEffectsSupported`, iOS Core Haptics parameter curves, else `fallbackEvents` via pattern path |
+| `capabilities.query` | — | Returns capabilities map (incl. `supportedPrimitives`, `supportsEnvelopeEffects`) |
 
 ## Naming Conventions
 
