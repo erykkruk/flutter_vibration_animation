@@ -16,7 +16,13 @@ import android.view.View
  */
 internal class HapticFeedbackHandler(private val vibrationManager: VibrationManager) {
 
-    fun impact(style: String) {
+    /**
+     * [intensity] is only sent when the Dart caller asked for a scaled tap.
+     * Without it, or when the vibrator cannot scale this tap, the unscaled
+     * predefined effect plays exactly as before.
+     */
+    fun impact(style: String, intensity: Float? = null) {
+        if (intensity != null && vibrationManager.scaledImpact(style, intensity)) return
         when (style) {
             "light", "soft" -> vibrationManager.predefined("tick")
             "medium" -> vibrationManager.predefined("click")

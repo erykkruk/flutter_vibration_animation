@@ -61,7 +61,8 @@ class HapticKitPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHa
                 "haptic.impact" -> {
                     val style = call.argument<String>("style")
                         ?: return result.error("invalid_argument", "style missing", null)
-                    hapticHandler.impact(style)
+                    val intensity = call.argument<Number>("intensity")?.toFloat()
+                    hapticHandler.impact(style, intensity)
                     result.success(null)
                 }
                 "haptic.notification" -> {
@@ -129,6 +130,17 @@ class HapticKitPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHa
                     val fallbackEvents = call.argument<List<Map<String, Any?>>>("fallbackEvents")
                         ?: emptyList()
                     vibrationManager.playComposition(primitives, fallbackEvents)
+                    result.success(null)
+                }
+                "envelope.play" -> {
+                    @Suppress("UNCHECKED_CAST")
+                    val points = call.argument<List<Map<String, Any?>>>("controlPoints")
+                        ?: return result.error("invalid_argument", "controlPoints missing", null)
+                    @Suppress("UNCHECKED_CAST")
+                    val fallbackEvents = call.argument<List<Map<String, Any?>>>("fallbackEvents")
+                        ?: emptyList()
+                    val initialSharpness = call.argument<Number>("initialSharpness")?.toFloat() ?: 0f
+                    vibrationManager.playEnvelope(initialSharpness, points, fallbackEvents)
                     result.success(null)
                 }
                 "capabilities.query" -> {

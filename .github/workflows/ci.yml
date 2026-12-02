@@ -29,6 +29,12 @@ jobs:
             test/native/engine_restart/main.swift \
             -o "$RUNNER_TEMP/engine_restart_test"
           "$RUNNER_TEMP/engine_restart_test"
+      - name: Envelope curve tests
+        run: |
+          swiftc darwin/haptic_kit/Sources/haptic_kit/EnvelopeCurveLayout.swift \
+            test/native/envelope_curve/main.swift \
+            -o "$RUNNER_TEMP/envelope_curve_test"
+          "$RUNNER_TEMP/envelope_curve_test"
 
   build-fresh-app:
     runs-on: ${{ matrix.os }}

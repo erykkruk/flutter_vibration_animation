@@ -1,5 +1,6 @@
 package dev.erykkruk.haptic_kit
 
+import android.annotation.TargetApi
 import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
@@ -142,6 +143,110 @@ internal class VibrationManager(context: Context) {
         playPattern(fallbackEvents)
     }
 
+    /**
+     * Plays an impact tap at [intensity] as a scaled composition primitive.
+     * Returns false, having played nothing, when the device cannot (below
+     * API 30 or the primitive is unsupported), so the caller plays the
+     * unscaled tap instead.
+     */
+    fun scaledImpact(style: String, intensity: Float): Boolean {
+        val v = vibrator ?: return false
+        if (!hasVibrator || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+        val primitive = when (style) {
+            "light", "soft" -> VibrationEffect.Composition.PRIMITIVE_TICK
+            "medium", "heavy", "rigid" -> VibrationEffect.Composition.PRIMITIVE_CLICK
+            else -> throw IllegalArgumentException("Unknown impact style: $style")
+        }
+        if (!v.areAllPrimitivesSupported(primitive)) return false
+        // A zero-scale primitive is valid but plays nothing, which is the
+        // honest rendering of intensity 0.
+        val effect = VibrationEffect.startComposition()
+            .addPrimitive(primitive, intensity.coerceIn(0f, 1f))
+            .compose()
+        v.vibrate(effect)
+        return true
+    }
+
+    /**
+     * Plays a Dart `HapticEnvelope`. Android 16+ devices with envelope
+     * support get a native `BasicEnvelopeBuilder` effect; everything else,
+     * including an envelope the device rejects, plays [fallbackEvents]
+     * (built on the Dart side) through the waveform path.
+     */
+    fun playEnvelope(
+        initialSharpness: Float,
+        points: List<Map<String, Any?>>,
+        fallbackEvents: List<Map<String, Any?>>,
+    ) {
+        val v = vibrator ?: return
+        if (!hasVibrator) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && envelopeEffectsSupported()) {
+            // A rejected envelope must not surface as a new error, so any
+            // failure to build or start it falls through to the waveform.
+            val played = try {
+                buildEnvelope(v, initialSharpness, points)?.let { v.vibrate(it) } != null
+            } catch (e: RuntimeException) {
+                false
+            }
+            if (played) return
+        }
+        playPattern(fallbackEvents)
+    }
+
+    /**
+     * Builds the native envelope, fitted to the vibrator's limits: steps
+     * shorter than the minimum are stretched to it, steps longer than the
+     * maximum are split into equal parts on the same straight line. Returns
+     * null when the whole envelope is longer than the device can play.
+     */
+    @TargetApi(Build.VERSION_CODES.BAKLAVA)
+    private fun buildEnvelope(
+        v: Vibrator,
+        initialSharpness: Float,
+        points: List<Map<String, Any?>>,
+    ): VibrationEffect? {
+        val info = v.envelopeEffectInfo ?: return null
+        val minMs = info.minControlPointDurationMillis.coerceAtLeast(1L)
+        val maxMs = info.maxControlPointDurationMillis
+        val builder = VibrationEffect.BasicEnvelopeBuilder()
+            .setInitialSharpness(initialSharpness.coerceIn(0f, 1f))
+        var fromIntensity = 0f
+        var fromSharpness = initialSharpness.coerceIn(0f, 1f)
+        var totalMs = 0L
+        for (point in points) {
+            val intensity = ((point["intensity"] as? Number)?.toFloat() ?: 0f).coerceIn(0f, 1f)
+            val sharpness = ((point["sharpness"] as? Number)?.toFloat() ?: 0f).coerceIn(0f, 1f)
+            val durationMs = ((point["durationMs"] as? Number)?.toLong() ?: minMs).coerceAtLeast(minMs)
+            val parts = if (maxMs > 0) ((durationMs + maxMs - 1) / maxMs).coerceAtLeast(1L) else 1L
+            val partMs = (durationMs / parts).coerceAtLeast(minMs)
+            for (part in 1..parts) {
+                val t = part.toFloat() / parts
+                builder.addControlPoint(
+                    fromIntensity + (intensity - fromIntensity) * t,
+                    fromSharpness + (sharpness - fromSharpness) * t,
+                    partMs,
+                )
+                totalMs += partMs
+            }
+            fromIntensity = intensity
+            fromSharpness = sharpness
+        }
+        if (info.maxDurationMillis in 1 until totalMs) return null
+        return builder.build()
+    }
+
+    // Guarded like supportedPrimitives, so the existing capabilities.query
+    // can never fail because of this newer API.
+    private fun envelopeEffectsSupported(): Boolean {
+        val v = vibrator ?: return false
+        if (!hasVibrator || Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return false
+        return try {
+            v.areEnvelopeEffectsSupported()
+        } catch (e: RuntimeException) {
+            false
+        }
+    }
+
     // Guarded so that this newer query can never make the existing
     // capabilities.query call fail; worst case it reports no primitives.
     private fun supportedPrimitives(): List<String> {
@@ -167,6 +272,7 @@ internal class VibrationManager(context: Context) {
         "supportsPredefinedEffects" to (hasVibrator && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q),
         "supportsImpactFeedback" to hasVibrator,
         "supportedPrimitives" to supportedPrimitives(),
+        "supportsEnvelopeEffects" to envelopeEffectsSupported(),
     )
 
     private class Primitive(val id: Int, val minSdk: Int)
