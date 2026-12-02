@@ -42,7 +42,8 @@ Full hosted documentation lives on the Codigee open-source site:
 ## Features
 
 - **`Haptics`** — short, semantic taps (named `Haptics` to avoid clashing with Flutter's own `HapticFeedback`)
-  - Impact: `light`, `medium`, `heavy`, `soft`, `rigid`
+  - Impact: `light`, `medium`, `heavy`, `soft`, `rigid`, with an optional
+    `intensity` (0.0 to 1.0) to play the same tap weaker or stronger
   - Notification: `success`, `warning`, `error`
   - Selection (for pickers, sliders, segmented controls)
   - `prepare()` to pre-warm generators on iOS for lowest latency
@@ -56,6 +57,10 @@ Full hosted documentation lives on the Codigee open-source site:
   `tick`, `lowTick`, `quickRise`, `slowRise`, `quickFall`, `thud`, `spin`)
   with per-primitive scale and delay, approximated with Core Haptics on iOS
   and a waveform on older Android
+- **`HapticEnvelope`** - one continuous vibration that glides between
+  intensity and sharpness control points: native Android 16 envelope
+  effects (`BasicEnvelopeBuilder`), Core Haptics parameter curves on iOS,
+  approximated as a waveform everywhere else
 - **`Vibration`** — longer-form vibrations
   - One-shot vibration with optional amplitude
   - Custom waveforms with per-segment amplitudes
@@ -86,13 +91,15 @@ Full hosted documentation lives on the Codigee open-source site:
 | Custom patterns (intensity + sharpness) | ✅ API 26+ | ✅ iPhone 8+ |
 | Semantic UI signals (`Haptics.semantic`) | ✅ API 21+, newest constants on 30+ / 34+ | ✅ mapped to UIKit generators |
 | Composition primitives | ✅ native on API 30+ (some 31+), approximated below | approximated with Core Haptics |
+| Impact intensity | ✅ scaled primitive on API 30+, unscaled tap below | ✅ iOS 13+ |
+| Envelopes (`HapticEnvelope`) | ✅ native on API 36+ with envelope support, approximated below | ✅ iPhone 8+ (parameter curves) |
 | Capability detection | ✅ | ✅ |
 
 ## Installation
 
 ```yaml
 dependencies:
-  haptic_kit: ^2.3.0
+  haptic_kit: ^2.4.0
 ```
 
 ### Android
@@ -215,6 +222,61 @@ if (native.contains(HapticPrimitive.thud)) {
   played half native, half approximated.
 * `play()` works on every device; `HapticComposition.supportedPrimitives()`
   tells you which primitives would feel native.
+
+## Impact intensity
+
+Play the same impact weaker or stronger, for example to follow how hard a
+card was flung or how close a drag is to its threshold:
+
+```dart
+await Haptics.impact(HapticImpactStyle.medium, intensity: 0.4);
+```
+
+* On **iOS** this is `UIImpactFeedbackGenerator.impactOccurred(intensity:)`,
+  the UIKit side of SwiftUI's `.impact(weight:intensity:)`.
+* On **Android 11+** the tap plays as a composition primitive scaled to the
+  intensity (`PRIMITIVE_TICK` for `light` and `soft`, `PRIMITIVE_CLICK`
+  otherwise). Where the vibrator lacks that primitive, or below API 30, the
+  normal unscaled tap plays.
+* Without `intensity` nothing changes: the call behaves exactly as before.
+
+## Envelopes
+
+An envelope is one continuous vibration whose intensity and sharpness glide
+smoothly from control point to control point, for swells, fade-outs and
+charge-ups that feel like a single gesture rather than a row of taps. It
+starts at zero intensity and has to end at zero intensity.
+
+```dart
+await HapticEnvelope.builder(initialSharpness: 0.2)
+    .rampTo(
+      intensity: 1.0,
+      sharpness: 0.8,
+      duration: const Duration(milliseconds: 400),
+    )
+    .rampTo(
+      intensity: 0.0,
+      sharpness: 0.2,
+      duration: const Duration(milliseconds: 150),
+    )
+    .play();
+
+if (await HapticEnvelope.isNativelySupported()) {
+  // Rendered natively rather than approximated.
+}
+```
+
+* On **Android 16+** (API 36) the envelope is a
+  `VibrationEffect.BasicEnvelopeBuilder` effect when
+  `Vibrator.areEnvelopeEffectsSupported()` is true. Steps are fitted to the
+  vibrator's limits from `getEnvelopeEffectInfo()` (too short steps are
+  stretched to the minimum, too long ones split).
+* On **iOS** with Core Haptics it is one continuous event shaped by
+  intensity and sharpness parameter curves.
+* Everywhere else it is approximated as a waveform of 20 ms steps of
+  interpolated strength, so `play()` works on every device.
+* Android guarantees steps down to 20 ms and recommends at most 16 control
+  points for consistent results across devices.
 
 ## Animated widgets
 
