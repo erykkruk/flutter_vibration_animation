@@ -1,3 +1,21 @@
+## 2.4.1
+
+Fixes the Android build of apps that turn on AGP 9 built-in Kotlin
+([#11](https://github.com/erykkruk/flutter_vibration_animation/issues/11)).
+No Dart, Kotlin or Swift code changed, and minSdk, compileSdk and the Flutter
+and Dart constraints stay the same.
+
+### Fixed
+- Android: the plugin applies the Kotlin Gradle Plugin only when built-in
+  Kotlin is off (AGP 8, or AGP 9 with `android.builtInKotlin=false`). Apps on
+  AGP 9 with `android.builtInKotlin=true` no longer fail with "The
+  'org.jetbrains.kotlin.android' plugin is no longer required for Kotlin
+  support since AGP 9.0", and Flutter no longer warns that haptic_kit
+  applies KGP.
+- Android: `jvmTarget` 17 is set through `kotlin { compilerOptions }` when
+  the Kotlin extension provides it, and through `kotlinOptions` on older
+  Kotlin Gradle Plugin versions.
+
 ## 2.4.0
 
 Fully backward compatible: every change is additive. No existing signature,
