@@ -99,7 +99,7 @@ Full hosted documentation lives on the Codigee open-source site:
 
 ```yaml
 dependencies:
-  haptic_kit: ^2.4.0
+  haptic_kit: ^2.4.1
 ```
 
 ### Android

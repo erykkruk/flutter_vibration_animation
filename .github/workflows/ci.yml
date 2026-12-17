@@ -45,10 +45,11 @@ jobs:
           - { os: macos-latest, target: ios, swiftpm: "true" }
           - { os: macos-latest, target: ios, swiftpm: "false" }
           - { os: ubuntu-latest, target: android, swiftpm: "false" }
+          - { os: ubuntu-latest, target: android, swiftpm: "false", kotlin: builtin-kotlin }
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - run: bash .github/scripts/build_fresh_app.sh ${{ matrix.target }} ${{ matrix.swiftpm }}
+      - run: bash .github/scripts/build_fresh_app.sh ${{ matrix.target }} ${{ matrix.swiftpm }} ${{ matrix.kotlin || 'default' }}
